@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Typing Rush 🚀</title>
+    <!-- Retro Game Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Segoe+UI:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --game-bg: #1e293b;
+            --accent-blue: #3b82f6;
+            --accent-purple: #8b5cf6;
+            --accent-green: #2ecc71;
+            --accent-red: #ef4444;
+            --text-color: #f8fafc;
+            --font-arcade: 'Press Start 2P', cursive;
+            --font-ui: 'Segoe UI', sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: var(--font-ui);
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        /* --- HOME BUTTON (Consistent Style) --- */
+        #home-btn {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(0,0,0,0.35);
+            padding: 10px 18px;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: bold;
+            color: var(--accent-blue);
+            text-decoration: none;
+            border: 1px solid rgba(255,255,255,0.15);
+            backdrop-filter: blur(5px);
+            z-index: 1000;
+            transition: 0.2s ease;
+            font-family: var(--font-ui);
+        }
+
+        #home-btn:hover {
+            background: var(--accent-blue) !important;
+            color: white !important;
+            transform: scale(1.05);
+        }
+
+        /* --- MAIN CONTAINER --- */
+        #game-container {
+            width: 100%;
+            max-width: 800px;
+            height: 90vh;
+            background-color: var(--game-bg);
+            border-radius: 20px;
+            position: relative;
+            box-shadow: 0 0 50px rgba(0,0,0,0.5);
+            overflow: hidden;
+            border: 2px solid rgba(255,255,255,0.05);
+        }
+
+        /* --- UI OVERLAYS (Start, Game Over) --- */
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: rgba(15, 23, 42, 0.95);
+            z-index: 100;
+            transition: opacity 0.3s;
+            text-align: center;
+        }
+
+        .screen.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        h1 {
+            font-family: var(--font-arcade);
+            color: var(--accent-purple);
+            font-size: 2.5rem;
+            margin-bottom: 20px;
+            text-shadow: 0 0 15px rgba(139, 92, 246, 0.5);
+            line-height: 1.5;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border-radius: 50px;
+            cursor: pointer;
+            font-family: var(--font-ui);
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin: 10px;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 20px rgba(59, 130, 246, 0.6);
+        }
+
+        .btn-secondary {
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        /* --- HUD (Heads Up Display) --- */
+        #hud {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            pointer-events: none; /* Let clicks pass through */
+            z-index: 50;
+        }
+
+        .stat-box {
+            background: rgba(0,0,0,0.4);
+            padding: 10px 20px;
+            border-radius: 12px;
+            font-family: var(--font-arcade);
+            font-size: 0.9rem;
+            color: white;
+            border: 1px solid rgba(255,255,255,0.1);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .hearts {
+            color: var(--accent-red);
+            font-size: 1.2rem;
+            letter-spacing: 2px;
+        }
+
+        /* --- GAME ELEMENTS --- */
+        #game-area {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 10;
+        }
+
+        /* The falling letter style */
+        .letter {
+            position: absolute;
+            width: 50px;
+            height: 50px;
+            background: rgba(255,255,255,0.1);
+            border: 2px solid var(--accent-blue);
+            color: white;
+            border-radius: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: var(--font-arcade);
+            font-size: 1.5rem;
+            box-shadow: 0 0 15px rgba(59, 130, 246, 0.3);
+            transition: transform 0.1s;
+        }
+
+        .letter.danger {
+            border-color: var(--accent-red);
+            box-shadow: 0 0 15px rgba(239, 68, 68, 0.5);
+            animation: shake 0.5s infinite;
+        }
+
+        /* Visual Effects */
+        .floor {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            height: 5px;
+            background: linear-gradient(90deg, var(--accent-red), var(--accent-purple));
+            box-shadow: 0 0 20px var(--accent-red);
+            z-index: 20;
+        }
+
+        /* Popups (Level Up, Nice!) */
+        .popup-text {
+            position: absolute;
+            font-family: var(--font-arcade);
+            font-weight: bold;
+            color: var(--accent-green);
+            pointer-events: none;
+            z-index: 60;
+            animation: floatUp 1s forwards;
+            text-shadow: 0 2px 0 #000;
+        }
+
+        /* Countdown */
+        #countdown-display {
+            font-size: 8rem;
+            font-family: var(--font-arcade);
+            color: var(--accent-blue);
+            z-index: 90;
+            text-shadow: 0 0 30px rgba(59, 130, 246, 0.8);
+        }
+
+        /* --- ANIMATIONS --- */
+        @keyframes shake {
+            0% { transform: translateX(0); }
+            25% { transform: translateX(-2px); }
+            50% { transform: translateX(2px); }
+            75% { transform: translateX(-1px); }
+            100% { transform: translateX(0); }
+        }
+
+        @keyframes floatUp {
+            0% { transform: translateY(0) scale(1); opacity: 1; }
+            100% { transform: translateY(-50px) scale(1.5); opacity: 0; }
+        }
+
+        @keyframes screenShake {
+            0% { transform: translate(0, 0); }
+            20% { transform: translate(-5px, 5px); }
+            40% { transform: translate(5px, -5px); }
+            60% { transform: translate(-5px, -5px); }
+            80% { transform: translate(5px, 5px); }
+            100% { transform: translate(0, 0); }
+        }
+
+        .shake-screen {
+            animation: screenShake 0.3s;
+        }
+
+        /* --- MOBILE KEYBOARD HACK --- */
+        /* Hidden input to force keyboard on mobile */
+        #mobile-input {
+            position: absolute;
+            opacity: 0;
+            top: -1000px;
+        }
+        
+    </style>
+</head>
+<body>
+
+    <!-- Home Button -->
+    <a href="https://rsankarganesh.github.io/my-dev-tools/" id="home-btn">⬅ Home</a>
+
+    <div id="game-container">
+        
+        <!-- HUD -->
+        <div id="hud">
+            <div class="stat-box">
+                <span>SCORE:</span>
+                <span id="score-val" style="color:var(--accent-blue)">0</span>
+            </div>
+            <div class="stat-box">
+                <span>LEVEL:</span>
+                <span id="level-val" style="color:var(--accent-green)">1</span>
+            </div>
+            <div class="stat-box">
+                <span class="hearts" id="lives-val">❤❤❤</span>
+            </div>
+        </div>
+
+        <!-- The actual game rendering area -->
+        <div id="game-area"></div>
+        
+        <!-- The visual floor -->
+        <div class="floor"></div>
+
+        <!-- Hidden input for mobile keyboard support -->
+        <input type="text" id="mobile-input" autocomplete="off">
+
+        <!-- SCREENS -->
+
+        <!-- 1. Start Screen -->
+        <div id="start-screen" class="screen">
+            <h1>Typing Rush 🚀</h1>
+            <p style="color: #94a3b8; margin-bottom: 30px; font-size: 1.1rem;">Type the falling letters before they hit the ground!</p>
+            <button class="btn" onclick="game.init()">START GAME</button>
+            <p style="margin-top: 20px; font-size: 0.8rem; color: #64748b;">Best Score: <span id="start-best-score">0</span></p>
+        </div>
+
+        <!-- 2. Countdown Overlay -->
+        <div id="countdown-screen" class="screen hidden" style="background: rgba(0,0,0,0.5)">
+            <div id="countdown-display">3</div>
+        </div>
+
+        <!-- 3. Game Over Screen -->
+        <div id="game-over-screen" class="screen hidden">
+            <h1 style="color: var(--accent-red)">GAME OVER</h1>
+            
+            <div style="background: rgba(255,255,255,0.1); padding: 20px; border-radius: 15px; margin-bottom: 20px; width: 80%; max-width: 300px;">
+                <p style="margin-bottom: 10px;">FINAL SCORE</p>
+                <div id="final-score" style="font-size: 2.5rem; font-family: var(--font-arcade); color: var(--accent-blue)">0</div>
+            </div>
+
+            <p style="color: #94a3b8; margin-bottom: 30px;">Best Score: <span id="end-best-score" style="color:white">0</span></p>
+
+            <button class="btn" onclick="game.init()">PLAY AGAIN 🔄</button>
+            <a href="https://rsankarganesh.github.io/my-dev-tools/" class="btn btn-secondary">BACK TO HOME</a>
+        </div>
+
+    </div>
+
+<script>
+/**
+ * AUDIO SYSTEM
+ * Simple synthesized sounds using Web Audio API (No external files needed)
+ */
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+const sfx = {
+    play: (type) => {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        const now = audioCtx.currentTime;
+
+        if (type === 'type') {
+            // High ping for correct type
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(600, now);
+            osc.frequency.exponentialRampToValueAtTime(800, now + 0.1);
+            gain.gain.setValueAtTime(0.1, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+            osc.start(now);
+            osc.stop(now + 0.1);
+        } 
+        else if (type === 'error') {
+            // Low buzz for miss
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(150, now);
+            osc.frequency.linearRampToValueAtTime(100, now + 0.2);
+            gain.gain.setValueAtTime(0.1, now);
+            gain.gain.linearRampToValueAtTime(0.01, now + 0.2);
+            osc.start(now);
+            osc.stop(now + 0.2);
+        }
+        else if (type === 'levelup') {
+            // Power up sound
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(440, now);
+            osc.frequency.setValueAtTime(554, now + 0.1); // C#
+            osc.frequency.setValueAtTime(659, now + 0.2); // E
+            gain.gain.setValueAtTime(0.1, now);
+            gain.gain.linearRampToValueAtTime(0, now + 0.4);
+            osc.start(now);
+            osc.stop(now + 0.4);
+        }
+        else if (type === 'gameover') {
+            // Sad slide down
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(300, now);
+            osc.frequency.linearRampToValueAtTime(50, now + 1);
+            gain.gain.setValueAtTime(0.2, now);
+            gain.gain.linearRampToValueAtTime(0, now + 1);
+            osc.start(now);
+            osc.stop(now + 1);
+        }
+    }
+};
+
+/**
+ * GAME LOGIC
+ */
+class TypingGame {
+    constructor() {
+        this.letters = []; // Array of active letter objects
+        this.score = 0;
+        this.level = 1;
+        this.lives = 3;
+        this.gameSpeed = 1.5; // Pixels per frame
+        this.spawnRate = 60; // Frames between spawns
+        this.frame = 0;
+        this.isRunning = false;
+        this.animationId = null;
+        
+        // DOM Elements
+        this.gameArea = document.getElementById('game-area');
+        this.mobileInput = document.getElementById('mobile-input');
+        
+        // Settings
+        this.alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+        this.encouragements = ["Awesome!", "Speedy!", "Nice!", "On Fire!", "Great!"];
+        
+        // Initial High Score Load
+        this.updateBestScoreUI();
+    }
+
+    updateBestScoreUI() {
+        const best = localStorage.getItem('typingRush_highScore') || 0;
+        document.getElementById('start-best-score').innerText = best;
+        document.getElementById('end-best-score').innerText = best;
+    }
+
+    init() {
+        // Reset State
+        this.letters = [];
+        this.score = 0;
+        this.level = 1;
+        this.lives = 3;
+        this.gameSpeed = 1.5;
+        this.spawnRate = 60;
+        this.frame = 0;
+        
+        // Clear screen
+        this.gameArea.innerHTML = '';
+        
+        // UI Updates
+        this.updateHUD();
+        document.getElementById('start-screen').classList.add('hidden');
+        document.getElementById('game-over-screen').classList.add('hidden');
+        document.getElementById('countdown-screen').classList.remove('hidden');
+
+        // Focus hidden input for mobile keyboard
+        this.mobileInput.focus();
+
+        // Start Countdown
+        this.startCountdown(3);
+    }
+
+    startCountdown(count) {
+        const el = document.getElementById('countdown-display');
+        el.innerText = count;
+        
+        if (count > 0) {
+            sfx.play('type'); // Tick sound
+            setTimeout(() => this.startCountdown(count - 1), 800);
+        } else {
+            el.innerText = "GO!";
+            sfx.play('levelup');
+            setTimeout(() => {
+                document.getElementById('countdown-screen').classList.add('hidden');
+                this.isRunning = true;
+                this.loop();
+            }, 500);
+        }
+    }
+
+    spawnLetter() {
+        const char = this.alphabet[Math.floor(Math.random() * this.alphabet.length)];
+        const div = document.createElement('div');
+        div.classList.add('letter');
+        div.innerText = char;
+        
+        // Random X position (clamp within container width - letter width)
+        const containerWidth = this.gameArea.clientWidth;
+        const xPos = Math.random() * (containerWidth - 60);
+        
+        div.style.left = xPos + 'px';
+        div.style.top = '-60px'; // Start above screen
+        
+        this.gameArea.appendChild(div);
+        
+        this.letters.push({
+            char: char,
+            el: div,
+            y: -60,
+            x: xPos
+        });
+    }
+
+    update() {
+        const containerHeight = this.gameArea.clientHeight;
+
+        // 1. Spawning
+        if (this.frame % this.spawnRate === 0) {
+            this.spawnLetter();
+            // Occasional double drop at higher levels
+            if (this.level > 3 && Math.random() > 0.7) {
+                setTimeout(() => this.spawnLetter(), 200);
+            }
+        }
+
+        // 2. Move Letters
+        for (let i = this.letters.length - 1; i >= 0; i--) {
+            let letter = this.letters[i];
+            letter.y += this.gameSpeed;
+            letter.el.style.transform = `translateY(${letter.y}px)`;
+
+            // Warning visual
+            if (letter.y > containerHeight - 150) {
+                letter.el.classList.add('danger');
+            }
+
+            // 3. Collision with Floor
+            if (letter.y > containerHeight - 50) {
+                this.handleMiss(i);
+            }
+        }
+
+        // 4. Difficulty Scaling
+        // Speed up slightly every frame, but cap it
+        if (this.frame % 600 === 0) {
+             this.gameSpeed = Math.min(this.gameSpeed + 0.1, 8);
+        }
+
+        this.frame++;
+    }
+
+    handleInput(key) {
+        if (!this.isRunning) return;
+        
+        const inputChar = key.toUpperCase();
+        
+        // Find the lowest matching letter (closest to bottom)
+        // We filter for matches, then sort by Y position descending
+        const matches = this.letters
+            .map((l, index) => ({...l, index})) // keep original index
+            .filter(l => l.char === inputChar)
+            .sort((a, b) => b.y - a.y);
+
+        if (matches.length > 0) {
+            // HIT!
+            const hit = matches[0];
+            this.handleHit(hit.index, hit.el);
+        } else {
+            // MISS (Wrong Key)
+            // Optional: Penalty score? For now, just a sound.
+            // sfx.play('error');
+            // Flash screen red briefly?
+            document.getElementById('game-container').style.borderColor = 'var(--accent-red)';
+            setTimeout(() => document.getElementById('game-container').style.borderColor = 'rgba(255,255,255,0.05)', 100);
+        }
+    }
+
+    handleHit(index, element) {
+        // Remove from DOM and Array
+        element.remove();
+        this.letters.splice(index, 1);
+        
+        // Score
+        this.score += 10;
+        sfx.play('type');
+        
+        // Visual Popups
+        this.showFloatingText(element.style.left, element.style.top, "+10");
+        
+        // Level Up Logic
+        if (this.score % 100 === 0) {
+            this.levelUp();
+        } else if (this.score % 50 === 0) {
+            // Encouragement
+            const txt = this.encouragements[Math.floor(Math.random() * this.encouragements.length)];
+            this.showFloatingText("50%", "30%", txt, "2rem");
+        }
+
+        this.updateHUD();
+    }
+
+    handleMiss(index) {
+        const letter = this.letters[index];
+        letter.el.remove();
+        this.letters.splice(index, 1);
+        
+        this.lives--;
+        sfx.play('error');
+        
+        // Shake screen
+        document.getElementById('game-container').classList.add('shake-screen');
+        setTimeout(() => document.getElementById('game-container').classList.remove('shake-screen'), 300);
+
+        this.updateHUD();
+
+        if (this.lives <= 0) {
+            this.gameOver();
+        }
+    }
+
+    levelUp() {
+        this.level++;
+        sfx.play('levelup');
+        this.showFloatingText("50%", "50%", "LEVEL UP!", "3rem", "var(--accent-purple)");
+        
+        // Increase difficulty
+        this.spawnRate = Math.max(20, this.spawnRate - 5); // Spawn faster
+        this.gameSpeed += 0.2; // Move faster
+    }
+
+    gameOver() {
+        this.isRunning = false;
+        cancelAnimationFrame(this.animationId);
+        sfx.play('gameover');
+        
+        // Save High Score
+        const currentBest = parseInt(localStorage.getItem('typingRush_highScore') || 0);
+        if (this.score > currentBest) {
+            localStorage.setItem('typingRush_highScore', this.score);
+        }
+
+        // Update UI
+        document.getElementById('final-score').innerText = this.score;
+        this.updateBestScoreUI();
+        document.getElementById('game-over-screen').classList.remove('hidden');
+    }
+
+    updateHUD() {
+        document.getElementById('score-val').innerText = this.score;
+        document.getElementById('level-val').innerText = this.level;
+        
+        // Draw hearts
+        let heartStr = "";
+        for(let i=0; i<this.lives; i++) heartStr += "❤";
+        document.getElementById('lives-val').innerText = heartStr;
+    }
+
+    showFloatingText(x, y, text, size = "1.2rem", color = "var(--accent-green)") {
+        const el = document.createElement('div');
+        el.innerText = text;
+        el.classList.add('popup-text');
+        el.style.left = x;
+        el.style.top = y;
+        el.style.fontSize = size;
+        el.style.color = color;
+        this.gameArea.appendChild(el);
+        
+        // CSS Animation handles movement, JS removes it
+        setTimeout(() => el.remove(), 1000);
+    }
+
+    loop() {
+        if (!this.isRunning) return;
+        this.update();
+        this.animationId = requestAnimationFrame(() => this.loop());
+    }
+}
+
+// --- SETUP ---
+const game = new TypingGame();
+
+// Keyboard Listener
+window.addEventListener('keydown', (e) => {
+    // Only capture A-Z keys to prevent blocking browser shortcuts
+    if (e.key.length === 1 && /[a-zA-Z]/.test(e.key)) {
+        game.handleInput(e.key);
+    }
+});
+
+// Click anywhere to ensure focus for mobile input hack
+document.addEventListener('click', () => {
+    if (game.isRunning) {
+        document.getElementById('mobile-input').focus();
+    }
+});
+
+// Handle mobile input hack
+document.getElementById('mobile-input').addEventListener('input', (e) => {
+    if (e.target.value.length > 0) {
+        const char = e.target.value.slice(-1);
+        game.handleInput(char);
+        e.target.value = ""; // Clear input
+    }
+});
+
+</script>
+
+</body>
+</html>
